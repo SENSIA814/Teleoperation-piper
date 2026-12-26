@@ -1,0 +1,89 @@
+import time, os, signal, ctypes as c, zlib
+from pathlib import Path
+import cv2, numpy as np
+from native import command
+cv2.setNumThreads(1)
+title = "D435i  |  RGB  |  Q to exit"
+lib=c.CDLL(str(Path(__file__).with_name("native_rgb.so")))
+lib.camera_open.argtypes=[c.c_char_p,c.c_char_p,c.c_int,c.c_int,c.c_int,c.c_char_p]
+lib.camera_open.restype=c.c_void_p
+lib.camera_read.argtypes=[c.c_void_p,c.c_void_p,c.POINTER(c.c_uint64),c.c_char_p]
+lib.camera_read.restype=c.c_int
+lib.camera_close.argtypes=[c.c_void_p]
+lib.camera_close.restype=None
+err=c.create_string_buffer(256)
+buf=np.empty((720,1280,2),np.uint8)
+st=(c.c_uint64*6)()
+def locate():
+    for p in Path("/dev").glob("video[0-9]*"):
+        props=command("udevadm","info","-q","property","-n",str(p)).splitlines()
+        if ("ID_SERIAL_SHORT=YOUR_D435I_SERIAL" in props and "ID_MODEL_ID=0b3a" in props
+            and "ID_V4L_CAPABILITIES=:capture:" in props
+            and "'YUYV'" in command("v4l2-ctl","-d",str(p),"--list-formats-ext")):
+            return str(p)
+    raise RuntimeError("D435i RGB disconnected")
+cv2.namedWindow(title,cv2.WINDOW_NORMAL)
+cv2.resizeWindow(title,1536,864)
+cv2.moveWindow(title,110,90)
+blank=np.zeros((720,1280,3),np.uint8)
+cv2.putText(blank,"NO SIGNAL   -   RECONNECTING D435i ...",(135,355),0,1.4,(20,110,255),3,cv2.LINE_AA)
+h=None
+last_try=0
+fps=0
+latest=None
+n=0
+hashes=set()
+def quit_now(*args):
+    raise SystemExit()
+signal.signal(signal.SIGTERM,quit_now)
+try:
+    while True:
+        img=blank
+        try:
+            if not h and time.monotonic()-last_try>.9:
+                last_try=time.monotonic()
+                node=locate()
+                h=lib.camera_open(node.encode(),b"",1280,720,30,err)
+                if not h:
+                    raise RuntimeError(err.value.decode())
+                print("opened",node,flush=True)
+                last=time.monotonic()
+                n=fps=0
+                latest=None
+                hashes.clear()
+            if h:
+                ret=lib.camera_read(h,buf.ctypes.data,st,err)
+                now=time.monotonic()
+                if ret==0 and latest is None and now-last<3.0:
+                    cv2.imshow(title,blank)
+                    if cv2.waitKey(1)&255 in (27,113,81):break
+                    continue
+                if ret<1 or latest==st[0]:
+                    raise RuntimeError(err.value.decode() if ret<0 else "stream stalled")
+                latest=st[0]
+                img=cv2.cvtColor(buf,cv2.COLOR_YUV2BGR_YUYV)
+                hashes.add(zlib.crc32(buf[::9,::5].tobytes()))
+                n+=1
+                if now-last>=1.0:
+                    fps=n/(now-last)
+                    print(f"{node} seq={latest} fps={fps:.1f} raw_content_variants={len(hashes)} frame_clock_ns={st[1]}",flush=True)
+                    n=0
+                    last=now
+                    hashes.clear()
+                flag=f"  LIVE   {time.strftime('%H:%M:%S')}    frame {latest}    {fps:.1f} fps"
+                cv2.rectangle(img,(8,9),(500,47),(26,26,26),-1)
+                cv2.circle(img,(24,28),6,(80,245,100),-1)
+                cv2.putText(img,flag,(23,35),0,.71,(220,255,227),2,cv2.LINE_AA)
+        except Exception as exc:
+            print("reconnect:",exc,flush=True)
+            if h: lib.camera_close(h)
+            h=None
+            last_try=time.monotonic()
+            img=blank
+        cv2.imshow(title,img)
+        key=cv2.waitKey(1 if h else 40)&255
+        if key in (27,113,81) or cv2.getWindowProperty(title,cv2.WND_PROP_VISIBLE)==0 or cv2.getWindowProperty(title,cv2.WND_PROP_AUTOSIZE)<0:
+            break
+finally:
+    if h:lib.camera_close(h)
+    cv2.destroyAllWindows()

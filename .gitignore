@@ -1,0 +1,46 @@
+# Local installations and generated binaries
+.venv/
+__pycache__/
+*.py[cod]
+*.so
+*.o
+.pytest_cache/
+*.egg-info/
+build/
+dist/
+
+# Machine-specific values and secrets
+.tls/
+*.pem
+*.key
+*.crt
+*.p12
+.env
+.env.*
+.real.lock
+recorder/cameras.json
+recorder/cameras.*.json
+!recorder/cameras.example.json
+recorder/preview_third.py
+
+# Logs, recordings and per-run metadata
+logs/
+*.log
+*.log.*
+*.jsonl
+dataset/
+recordings/
+*.avi
+*.mp4
+*.mkv
+*.bag
+*.csv
+labels.json
+report.json
+metadata.json
+*.tmp
+*.zip
+*.bundle
+*.retry-*/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,14 @@
+{
+  "left": {
+    "serial": "LEFT_D405_SERIAL",
+    "view": "A"
+  },
+  "right": {
+    "serial": "RIGHT_D405_SERIAL",
+    "view": "B"
+  },
+  "buses": {
+    "left": "can1",
+    "right": "can0"
+  }
+}
