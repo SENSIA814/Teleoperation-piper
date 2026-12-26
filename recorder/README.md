@@ -63,7 +63,7 @@ PY
 先调整初始姿态并摆好工件。第二个终端在 `recorder/` 里运行以下命令。每次必须显式指定 `--output`，它指向这一条轨迹的目录，程序自动创建上级目录。
 
 ```bash
-./record.sh --output "$HOME/dataset/insert_001" --task Insert
+./record.sh --output "../recordings/insert_001" --task Insert
 ```
 
 - **开始**。程序先检查两台相机和两路 CAN。等终端出现“正在录制”再开始动作。启动时缺少完整反馈会报错，尚未开始的片段不计作有效轨迹。
@@ -74,7 +74,7 @@ PY
 **重录同名轨迹**时才加 `--overwrite`。旧轨迹和原有标注会在成功替换后被删除，请先留存需要的内容。
 
 ```bash
-./record.sh --output "$HOME/dataset/insert_001" --task Insert --overwrite
+./record.sh --output "../recordings/insert_001" --task Insert --overwrite
 ```
 
 重录先写入同级临时目录，通过程序校验后才交换目录。旧目录若含额外文件、链接或录制中被改动，程序会拒绝替换。失败时查看终端输出的重录路径。`--simulate` 不能覆盖实录数据。

@@ -29,6 +29,14 @@ python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements.lock
 ```
 
+在本项目独立虚拟环境中，为 TeleopXR 1.3.5 的模式选择页标注 **PiPER**。以下命令只替换页面标题文字。重装此依赖后需重新执行。
+
+```bash
+DIST=.venv/lib/python3.10/site-packages/teleop_xr/dist
+sed -i 's#tracking-tight">TeleopXR</h1>#tracking-tight">PiPER | TeleopXR</h1>#' "$DIST/index.html"
+sed -i 's#tracking-tight",children:"TeleopXR"#tracking-tight",children:"PiPER | TeleopXR"#' "$DIST/_next/static/chunks/f94cdb82fb49489e.js"
+```
+
 `requirements.lock` 固定了运行环境的依赖版本。`requirements.txt` 列出直接依赖和兼容范围。以下遥操命令都在 `teleop/` 目录执行，启动脚本直接使用这里的 `.venv`。
 
 **不需要头显或机械臂**，先生成仅供本机测试的证书，再运行模拟测试。
@@ -140,7 +148,7 @@ ip -details -statistics link show type can
 保持遥操终端运行，在另一个终端进入仓库的 `recorder/`，先完成 [录制环境安装、相机绑定与模拟试录](recorder/README.md)。之后每次运行一条命令。
 
 ```bash
-./record.sh --output "$HOME/dataset/insert_001" --task Insert
+./record.sh --output "../recordings/insert_001" --task Insert
 ```
 
 出现“正在录制”后开始任务。结束时只在**录制终端**按一次 **Ctrl+C**，等到“已保存，程序退出”。复位和摆放工件后换目录名再次运行。录制不占用手柄按键。默认保存两路腕部 RGB、双臂反馈和总线上可见的指令。第三视角需单独采集。
